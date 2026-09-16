@@ -11,8 +11,9 @@ This is the official codebase for the [MPD Verification tool](https://www.wpc.nc
 - **MPD Info & Statistics Display**:
   - View various MPD verification statistics and metadata in a central display window.
 
-- **Map Overlys**:
-  - Overlay various relevant data layers such as LSRs, StageIV, etc.
+- **Map Overlays**:
+  - Overlay various relevant data layers such as LSRs, StageIV, etc. (legend), plus
+    geographic boundaries and major roads (the floating layers button).
 
 - **Share Link**:
   - Generate a link to share a specific view with others.
@@ -109,3 +110,38 @@ This will generate optimized files in the `dist` directory.
 ## Customizing Vite Configuration
 
 If you need to customize the Vite configuration, you can modify the `vite.config.js` file.
+
+## Map
+
+The interactive map draws the same basemap as wpc-urrd and wpc-wssi: the light
+variant of their detailed MapLibre style (`src/constants/mapStyles.js`), served
+from the WPC-hosted OpenMapTiles vector tiles rather than a third-party style
+service. It carries land, water, borders, major highways and city labels, and
+no water-body labels. The floating **layers button** at the map's top-right
+(`src/features/LayerMenu.jsx`) toggles the geographic boundary overlays (state
+borders on by default, FEMA regions, NWS CWAs, RFCs, counties) and the major
+roads overlay, drawn from the tile pyramids under
+`https://www.wpc.ncep.noaa.gov/geographical_boundaries/`; the choices persist
+in `localStorage` and are recorded in share links (which still accept the ids
+the former in-legend overlays used). The legend keeps the MPD data layers.
+
+Those tile hosts and the MPD data send no CORS headers, so on localhost the
+Vite dev server proxies them (`/proxy/wpc`, `/proxy/maptiler` in
+`vite.config.js`; `src/constants/externalOrigins.js` switches the URLs). In
+production the site is same-origin with them and no proxy is involved.
+
+## Deploying
+
+Deploys use the shared [wpc-deploy](https://github.com/atkingtornado/wpc-deploy)
+script through the `deploy.sh` wrapper; this app's endpoints are listed in
+`deploy.config.sh`.
+
+```bash
+./deploy.sh --list              # show the configured targets
+./deploy.sh dev --dry-run       # build, then show what would change
+./deploy.sh dev                 # build and deploy to the dev endpoint
+./deploy.sh production          # prompts: type "production"
+./deploy.sh dev --skip-build    # reuse existing ./dist
+```
+
+Requires the AWS CLI configured with credentials for the NOAA GovCloud account.

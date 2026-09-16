@@ -18,6 +18,9 @@ import MapDisplay from "./features/MapDisplay"
 import SelectionMenu from "./features/SelectionMenu"
 import ImageDisplay from "./features/ImageDisplay"
 import AboutModal from "./features/AboutModal"
+import { useShownOverlays } from "./features/MapOverlays"
+import useFlowTop from "./features/useFlowTop"
+import { WPC_ORIGIN } from "./constants/externalOrigins"
 
 import './App.css'
 
@@ -76,6 +79,26 @@ function App() {
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
 
   /**
+  * Boundary / road overlay toggles for the map's layers menu (persisted). Owned
+  * here so the share link can record them alongside the legend's layers.
+  */
+  const [shownOverlays, setShownOverlays] = useShownOverlays();
+
+  /**
+  * Banners: the prototype warning closes for the current visit and returns on
+  * the next one (the wpc-urrd / wpc-wssi convention); so does the dev-site notice.
+  */
+  const [showPrototypeAlert, setShowPrototypeAlert] = useState(true);
+  const [showDevSiteAlert, setShowDevSiteAlert] = useState(true);
+
+  /**
+  * Viewport y where the header (navbar + banners) ends and the map begins. The
+  * map and everything floating over it position from this rather than a fixed
+  * offset, so dismissing a banner lets the map expand into the space.
+  */
+  const [headerEndRef, mapTop] = useFlowTop();
+
+  /**
    * Effect to initialize data URL and parse query string on component mount
    */
   useEffect(() => {
@@ -83,10 +106,13 @@ function App() {
 
     let tmpDataUrl;
 
+    // On localhost WPC_ORIGIN is the Vite dev-server proxy (WPC sends no CORS
+    // headers), pointed at the dev data like the test site; deployed, the site
+    // is same-origin with the data.
     if (isTestSite) {
       tmpDataUrl = window.location.origin + "/verification/mpd_verif/dev/";
     } else if (href.includes("localhost")) {
-      tmpDataUrl = "http://localhost:3001/";
+      tmpDataUrl = `${WPC_ORIGIN}/verification/mpd_verif/dev/`;
     } else {
       tmpDataUrl = window.location.origin + "/verification/mpd_verif/";
     }
@@ -128,13 +154,18 @@ function App() {
             <div className="z-50 relative">
               <NavBar/>
             </div>
-            <Alert className="z-20 relative flex justify-center" severity="error">****THIS IS A PROTOTYPE WEBSITE****</Alert>
-            { isTestSite &&
-              <Alert className="z-20 relative flex justify-center" severity="warning">This is the develpment version of the MPD Verification site. Please see <a href="https://www.wpc.ncep.noaa.gov/mpd-verification/">https://www.wpc.ncep.noaa.gov/mpd-verification/</a> for live data.</Alert>
+            { showPrototypeAlert &&
+              <Alert className="z-20 relative flex justify-center" severity="error" onClose={() => setShowPrototypeAlert(false)}>****THIS IS A PROTOTYPE WEBSITE****</Alert>
             }
+            { isTestSite && showDevSiteAlert &&
+              <Alert className="z-20 relative flex justify-center" severity="warning" onClose={() => setShowDevSiteAlert(false)}>This is the development version of the MPD Verification site. Please see <a href="https://www.wpc.ncep.noaa.gov/mpd-verification/">https://www.wpc.ncep.noaa.gov/mpd-verification/</a> for live data.</Alert>
+            }
+            {/* In-flow anchor marking where the header ends (see mapTop) */}
+            <div ref={headerEndRef} aria-hidden="true" />
             {displayType === "interactive" ?
               <div>
-                <div className="z-20 fixed top-[170px] left-[10px]">
+                {/* Under the layers button: 8px in, the 34px button, then an 8px gap */}
+                <div className="z-20 fixed left-[8px]" style={{ top: mapTop + 50 }}>
                   <Tooltip 
                     placement="right"
                     title="Toggle UI Visibility"
@@ -159,6 +190,8 @@ function App() {
                     setLoadFromQueryString={setLoadFromQueryString}
                     setDisplayType={setDisplayType}
                     setHelpMenuOpen={setHelpMenuOpen}
+                    shownOverlays={shownOverlays}
+                    mapTop={mapTop}
                   />
                 </div>
                 <MapDisplay
@@ -168,6 +201,9 @@ function App() {
                   loadFromQueryString={loadFromQueryString}
                   setLoadFromQueryString={setLoadFromQueryString}
                   uIIsHidden={uIIsHidden}
+                  shownOverlays={shownOverlays}
+                  setShownOverlays={setShownOverlays}
+                  mapTop={mapTop}
                 />
               </div>
             : displayType === "plot" ?

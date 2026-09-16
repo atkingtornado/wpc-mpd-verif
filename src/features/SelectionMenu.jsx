@@ -43,7 +43,7 @@ import CreatableSelect from 'react-select/creatable';
 import DatePicker from "react-datepicker";
 import Zoom from 'react-medium-image-zoom';
 
-import layerConf, {staticLayerConf} from './layerConf';
+import layerConf from './layerConf';
 
 import 'react-medium-image-zoom/dist/styles.css';
 import "react-datepicker/dist/react-datepicker.css";
@@ -67,6 +67,19 @@ dayjs.extend(timezone)
  * @param {Function} props.setLoadFromQueryString - Function to update loadFromQueryString state
  * @returns {JSX.Element} Rendered component
  */
+/**
+ * Dropdown menu props shared by the selects: the menu renders in a
+ * fixed-position portal on <body> (so a long list opening near the bottom of
+ * the window cannot extend the page and add a scrollbar / white strip) and
+ * flips upward when there is no room below.
+ */
+const DROPDOWN_MENU_PROPS = {
+    menuPortalTarget: document.body,
+    menuPosition: 'fixed',
+    menuPlacement: 'auto',
+    styles: { menuPortal: (base) => ({ ...base, zIndex: 1300 }) },
+}
+
 const SelectionMenu = (props) => {
 
     /**
@@ -502,6 +515,7 @@ const SelectionMenu = (props) => {
                 <div className={searchByNumber ? 'mb-2 mt-2 rounded outline outline-blue-500' : 'mb-2 mt-2'}>
                     <div className='mt-2 mb-2 ml-2 mr-2'>
                         <Select
+                            {...DROPDOWN_MENU_PROPS}
                             placeholder="MPD Year"
                             options={yearOptions}
                             value={yearSelection}
@@ -549,6 +563,7 @@ const SelectionMenu = (props) => {
                     {mpdDate !== null && mpdOptions !== null?
                         <div className='mb-2 ml-2 mr-2'>
                             <Select
+                                {...DROPDOWN_MENU_PROPS}
                                 options={mpdOptions}
                                 value={selectedMpd}
                                 onChange={(newValue) => setSelectedMpd(newValue)}
@@ -582,8 +597,8 @@ const SelectionMenu = (props) => {
 
             {props.geojsonData !== null ?
                 <>
-                    <MetadataDisplay dataIsFetching={dataIsFetching} mpdMetadata={mpdMetadata} incrementMpd={incrementMpd}/>
-                    <ShareMenu mpdMetadata={mpdMetadata} />
+                    <MetadataDisplay mapTop={props.mapTop} dataIsFetching={dataIsFetching} mpdMetadata={mpdMetadata} incrementMpd={incrementMpd}/>
+                    <ShareMenu shownOverlays={props.shownOverlays} mpdMetadata={mpdMetadata} />
                     <ImageDisplay mpdMetadata={mpdMetadata}/>
                 </>
             :
@@ -637,7 +652,7 @@ const ImageDisplay = (props) => {
  */
 const MetadataDisplay = (props) => {
     return (
-        <div className='fixed flex top-[181px] rounded bg-slate-900/60 p-1 shadow-md left-1/2 transform -translate-x-1/2 z-10'>
+        <div className='fixed flex rounded bg-slate-900/60 p-1 shadow-md left-1/2 transform -translate-x-1/2 z-10' style={{ top: props.mapTop + 21 }}>
             <Tooltip 
                 placement="left"
                 title="Previous MPD"
@@ -796,15 +811,19 @@ const ShareMenu = (props) => {
             let tmpShareURL = window.location.origin + window.location.pathname
             let validDate = dayjs(props.mpdMetadata['valid_date'].split(' ')[0], 'YYYY-MM-DD')
             let activeOverlays = []
-            let layerIDs = Object.keys({...staticLayerConf, ...layerConf})
+            let layerIDs = Object.keys(layerConf)
 
-            // Determine which overlays are visible and add to query string object
+            // Determine which legend layers are visible and add to query string object
             layerIDs.forEach((overlayID) => {
                 if (overlayID !== 'MPD' && map.getLayer(overlayID)) {
                     if(map.getLayoutProperty(overlayID, 'visibility') === 'visible'){
                         activeOverlays.push(overlayID)
                     }
                 }
+            })
+            // …plus the layers menu's boundary / road overlays that are switched on
+            Object.entries(props.shownOverlays ?? {}).forEach(([id, on]) => {
+                if (on) activeOverlays.push(id)
             })
 
             let tmpQueryStringObj = {

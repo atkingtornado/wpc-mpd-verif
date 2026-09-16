@@ -2,17 +2,39 @@ import { useState, useEffect } from 'react'
 import Map, {Source, Layer, useMap, MapProvider, FullscreenControl, useControl} from 'react-map-gl/maplibre';
 import LegendControl from 'mapboxgl-legend';
 
-import layerConf, {staticLayerConf} from './layerConf';
+import layerConf from './layerConf';
+import { detailedLightStyle, DATA_ANCHOR_LAYER_ID } from '../constants/mapStyles';
+import { BOUNDARY_LAYERS } from '../constants/boundaryLayers';
+import { ROAD_OVERLAY_ID } from '../constants/roadLayers';
+import { CollapsibleAttribution } from './CollapsibleAttribution';
+import { LayerMenu } from './LayerMenu';
+import { MapOverlays } from './MapOverlays';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import 'mapboxgl-legend/dist/style.css';
 import '../index.css';
 
 /**
- * Extract all layer IDs for both static and dynamic layers
+ * All data layer IDs (the boundary / road overlays are the shared layers menu's,
+ * not the legend's)
  * @type {string[]}
  */
-const layerIDs = Object.keys({...staticLayerConf, ...layerConf})
+const layerIDs = Object.keys(layerConf)
+
+/**
+ * Overlay ids accepted in a share link's `overlay=` parameter: the layers
+ * menu's own ids, plus the ids this app used for its former in-legend
+ * overlays so links shared before the switch keep working.
+ * @type {Object.<string, string>}
+ */
+const SHARE_OVERLAY_IDS = Object.fromEntries([
+	...BOUNDARY_LAYERS.map((b) => [b.id, b.id]),
+	[ROAD_OVERLAY_ID, ROAD_OVERLAY_ID],
+	['cwa_bounds', 'cwa-bounds'],
+	['rfc_bounds', 'rfc-bounds'],
+	['county_bounds', 'county-bounds'],
+	['FEMA_regions', 'fema-regions'],
+])
 
 /**
  * Configuration object for the map legend
@@ -21,7 +43,7 @@ const layerIDs = Object.keys({...staticLayerConf, ...layerConf})
 let layersObj = {}
 layerIDs.forEach((productID) => {
 	// Default to collapsed in legend
-	if(productID === 'FLW' || productID === 'FFW' || productID === 'StageIV' || Object.keys(staticLayerConf).includes(productID)) {
+	if(productID === 'FLW' || productID === 'FFW' || productID === 'StageIV') {
 		layersObj[productID] = {
 			collapsed: true
 		}
@@ -51,6 +73,9 @@ const legend = new LegendControl({
  * @param {boolean} props.loadFromQueryString - Flag to indicate if map should load settings from query string
  * @param {Function} props.setLoadFromQueryString - Function to update loadFromQueryString state
  * @param {boolean} props.uIIsHidden - Flag to indicate if UI elements should be hidden
+ * @param {Object.<string, boolean>} props.shownOverlays - Boundary / road overlay toggles (see MapOverlays)
+ * @param {Function} props.setShownOverlays - Setter for shownOverlays
+ * @param {number} props.mapTop - Viewport y where the map starts (just below the navbar and banners)
  * @returns {JSX.Element} Rendered component
  */
 const MapDisplay = (props) => {
@@ -97,56 +122,52 @@ const MapDisplay = (props) => {
 				if (!Array.isArray(overlays)) {
 					overlays = [overlays]
 				}
+				const menuOverlays = {}
 				overlays.forEach((overlayID) => {
-					if (map.getLayer(overlayID)) {
+					if (overlayID in SHARE_OVERLAY_IDS) {
+						// A layers-menu overlay (current or legacy id): flip its toggle
+						menuOverlays[SHARE_OVERLAY_IDS[overlayID]] = true
+					} else if (map.getLayer(overlayID)) {
+						// A data layer toggled in the legend
 						map.getMap().setLayoutProperty(overlayID, 'visibility', 'visible');
 					}
 				})
+				if (Object.keys(menuOverlays).length) {
+					props.setShownOverlays((prev) => ({ ...prev, ...menuOverlays }))
+				}
 			}
 			props.setLoadFromQueryString(false)
 		}
 	}
 
 
+	// --map-top lets index.css size the legend against the map's own height
 	return (
-		<div className='fixed top-[160px] bottom-0 left-0 right-0'>
+		<div className='fixed bottom-0 left-0 right-0' style={{ top: props.mapTop, '--map-top': `${props.mapTop}px` }}>
 			<Map
 		      {...viewState}
 		      id="map"
 		      onMove={evt => setViewState(evt.viewState)}
 		      onLoad={handleMapUpdate}
 		      style={{width: '100%', height: '100%'}}
-		      mapStyle="https://api.maptiler.com/maps/188347a4-71db-46bf-837f-52a4188b469d/style.json?key=3g9gAaRe8ukSFBsBpU96"
+		      mapStyle={detailedLightStyle}
+		      attributionControl={false}
 		    >
+		    <CollapsibleAttribution />
 		    {props.uIIsHidden ? 
 		    	null
 		    :
 		    	<LegendControlElement legend={legend}/>
 		    }
+		    <MapOverlays shownOverlays={props.shownOverlays} />
 
 		    	{props.geojsonData !== null ? 
 			    	<>
-			    		<Source id="cwa_bounds" type="vector" tiles={[props.dataURL + "overlays/cwa_bounds/{z}/{x}/{y}.pbf"]}>
-                <Layer {...staticLayerConf["cwa_bounds"]} metadata={{name: "CWA Boundries", labels:{other:false}}}/>
-              </Source>
-
-             	<Source id="rfc_bounds" type="vector" tiles={[props.dataURL + "overlays/rfc_bounds/{z}/{x}/{y}.pbf"]}>
-                <Layer {...staticLayerConf["rfc_bounds"]} metadata={{name: "RFC Boundries", labels:{other:false}}}/>
-              </Source>
-
-              <Source id="county_bounds" type="vector" tiles={[props.dataURL + "overlays/county_bounds/{z}/{x}/{y}.pbf"]}>
-                <Layer {...staticLayerConf["county_bounds"]} metadata={{name: "County Boundries", labels:{other:false}}}/>
-              </Source>
-
-              <Source id="FEMA_regions" type="vector" tiles={[props.dataURL + "overlays/FEMA_regions/{z}/{x}/{y}.pbf"]}>
-                <Layer {...staticLayerConf["FEMA_regions"]} metadata={{name: "FEMA Regions", labels:{other:false}}}/>
-              </Source>
-
 			    		{Object.keys(props.geojsonData).map((key) => {
 				    		let layerData = props.geojsonData[key]
 				    		return (
 				    			<Source key={key} id={key} type="geojson" data={layerData}>
-                    <Layer source {...layerConf[key]} metadata={{name: key, labels:{other:false}}}/>
+                    <Layer source {...layerConf[key]} metadata={{name: key, labels:{other:false}}} beforeId={DATA_ANCHOR_LAYER_ID}/>
                   </Source>
 				    		)
 			    		})}
@@ -157,6 +178,11 @@ const MapDisplay = (props) => {
 		    	                
 
 		    </Map>
+		    {/* Floating layers button at the map's top-left (the UI-visibility toggle
+		        sits beneath it, see App); hidden with the rest of the UI */}
+		    {!props.uIIsHidden && (
+		    	<LayerMenu shownOverlays={props.shownOverlays} setShownOverlays={props.setShownOverlays} side="left" />
+		    )}
 		</div>
 	)
 }
@@ -171,12 +197,7 @@ const MapDisplay = (props) => {
  */
 const LegendControlElement = (props) => {
 
-    useControl(() => props.legend, {
-        position: 'bottom-left',
-        onRemove: () => {console.log("remove")},
-        onAdd: () => {console.log("add")},
-        onCreate: () => {console.log("create")},
-    });
+    useControl(() => props.legend, { position: 'bottom-left' });
 
     return null
 }

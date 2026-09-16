@@ -8,3 +8,12 @@
   bottom: 20px;
   left: 20px;
 }
+
+/* The legend (bottom-left) expands upward; cap its panel against the map's
+   height so it stops short of the layers button and UI toggle stacked in the
+   map's top-left corner. Budget: the corner controls (8 + 34 + 8 + 40 = 90px
+   from the map's top) plus a gap, the legend's own minimizer row and the
+   control's bottom offset. --map-top is set on the map container. */
+.mapboxgl-ctrl-legend .panes {
+  max-height: calc(100dvh - var(--map-top, 160px) - 170px);
+}
