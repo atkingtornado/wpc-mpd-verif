@@ -172,7 +172,7 @@ const MapDisplay = (props) => {
 				    		let layerData = props.geojsonData[key]
 				    		return (
 				    			<Source key={key} id={key} type="geojson" data={layerData}>
-                    <Layer source {...layerConf[key]} metadata={{name: key, labels:{other:false}}} beforeId={DATA_ANCHOR_LAYER_ID}/>
+                    <Layer source {...layerConf[key]} metadata={{legend: {name: key, labels:{other:false}}}} beforeId={DATA_ANCHOR_LAYER_ID}/>
                   </Source>
 				    		)
 			    		})}
