@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import Map, {Source, Layer, useMap, MapProvider, FullscreenControl, useControl} from 'react-map-gl/maplibre';
 import LegendControl from 'mapboxgl-legend';
+import { setWorkerUrl } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
 import layerConf from './layerConf';
 import { detailedLightStyle, DATA_ANCHOR_LAYER_ID } from '../constants/mapStyles';
@@ -13,6 +15,10 @@ import { MapOverlays } from './MapOverlays';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import 'mapboxgl-legend/dist/style.css';
 import '../index.css';
+
+// maplibre 6 is ESM-only and no longer inlines its worker, so point it at the
+// emitted worker chunk before any map is created (same as wpc-wssi).
+setWorkerUrl(maplibreWorkerUrl);
 
 /**
  * All data layer IDs (the boundary / road overlays are the shared layers menu's,
@@ -41,15 +47,14 @@ const SHARE_OVERLAY_IDS = Object.fromEntries([
  * @type {Object.<string, boolean|{collapsed: boolean}>}
  */
 let layersObj = {}
+// Colors only: mapboxgl-legend v2 also renders line-width entries by default
+const LEGEND_ATTRIBUTES = ['line-color', 'fill-color', 'circle-color']
 layerIDs.forEach((productID) => {
 	// Default to collapsed in legend
-	if(productID === 'FLW' || productID === 'FFW' || productID === 'StageIV') {
-		layersObj[productID] = {
-			collapsed: true
-		}
-	} else {
-		layersObj[productID] = true
-	}	
+	layersObj[productID] = {
+		attributes: LEGEND_ATTRIBUTES,
+		collapsed: productID === 'FLW' || productID === 'FFW' || productID === 'StageIV'
+	}
 })
 
 /**

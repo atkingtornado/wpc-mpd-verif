@@ -304,7 +304,7 @@ const ImageDisplay = (props) => {
 			<div className="flex flex-row justify-center items-center mb-4">
 	      <h2 className="text-xl md:text-2xl text-center font-bold">Historical MPD Verification</h2>
 	      <Tooltip title="About this product">
-	        <FontAwesomeIcon className="text-[#03457f] rounded-full ml-[10px] text-[24px] cursor-pointer animate-[anim-glow_1.8s_ease_infinite]" icon={faCircleQuestion} onClick={()=>{props.setHelpMenuOpen(true)}} />
+	        <FontAwesomeIcon widthAuto className="text-[#03457f] rounded-full ml-[10px] text-[24px] cursor-pointer animate-[anim-glow_1.8s_ease_infinite]" icon={faCircleQuestion} onClick={()=>{props.setHelpMenuOpen(true)}} />
 	      </Tooltip>
 	    </div>
 			<div className="mb-4">
@@ -371,7 +371,7 @@ const ImageDisplay = (props) => {
 	          // Error message display
 	          <>
 	            <p className={"text-red-500 font-bold text-[22px]"}>{errMsg}</p>
-	            <FontAwesomeIcon className={"text-[72px]"} icon={faImage} />
+	            <FontAwesomeIcon widthAuto className={"text-[72px]"} icon={faImage} />
 	          </>
 	        ) : (
 	          // Image with zoom capability

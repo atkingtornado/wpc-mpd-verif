@@ -504,7 +504,7 @@ const SelectionMenu = (props) => {
                 <div className='mb-2 text-center flex flex-row justify-center items-center'>
                     <p className='text-white text-2xl font-bold'>MPD Verification</p>
                     <Tooltip title="About this product">
-                        <FontAwesomeIcon className="text-white rounded-full ml-[10px] text-[24px] cursor-pointer animate-[anim-glow_1.8s_ease_infinite]" icon={faCircleQuestion} onClick={()=>{props.setHelpMenuOpen(true)}} />
+                        <FontAwesomeIcon widthAuto className="text-white rounded-full ml-[10px] text-[24px] cursor-pointer animate-[anim-glow_1.8s_ease_infinite]" icon={faCircleQuestion} onClick={()=>{props.setHelpMenuOpen(true)}} />
                     </Tooltip>
                 </div>
                 <div className="mb-4">
@@ -512,7 +512,7 @@ const SelectionMenu = (props) => {
                 </div>
                 <Divider/>
 
-                <div className={searchByNumber ? 'mb-2 mt-2 rounded outline outline-blue-500' : 'mb-2 mt-2'}>
+                <div className={searchByNumber ? 'mb-2 mt-2 rounded outline-3 outline-blue-500' : 'mb-2 mt-2'}>
                     <div className='mt-2 mb-2 ml-2 mr-2'>
                         <Select
                             {...DROPDOWN_MENU_PROPS}
@@ -546,12 +546,12 @@ const SelectionMenu = (props) => {
 
                 <Divider><p className='text-white'>OR</p></Divider>
 
-                <div className={!searchByNumber ? 'mt-2 rounded outline outline-blue-500' : 'mt-2'}>
+                <div className={!searchByNumber ? 'mt-2 rounded outline-3 outline-blue-500' : 'mt-2'}>
                     <div className='mb-2 ml-2 mr-2 mt-2'>
                         {/*<p className='text-white text-md'>MPD Valid Date:</p>*/}
                         <DatePicker 
                             wrapperClassName='w-full'
-                            className='w-full rounded pl-2 pr-2 pt-2 pb-2 placeholder-[#808080]'
+                            className='w-full rounded bg-white pl-2 pr-2 pt-2 pb-2 placeholder-[#808080]'
                             placeholderText="MPD Valid Date"
                             selected={mpdDate} 
                             onChange={(date) => handleDateChange(date)}
@@ -862,9 +862,7 @@ const ShareMenu = (props) => {
                             type='text' 
                             value={shareURL}
                             variant='outlined'
-                            inputProps={
-                                { readOnly: true, }
-                            }
+                            slotProps={{ htmlInput: { readOnly: true } }}
                         />
                         <div className='self-center ml-2'>
                             <IconButton onClick={copyToClipboard} size="large" aria-label="copy">

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // www.wpc.ncep.noaa.gov (basemap vector tiles, boundary/road overlay tiles,
 // the MPD data) sends no CORS headers, so browser fetches are blocked
@@ -23,7 +24,7 @@ const localProxy = {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   base: './',
   server: { proxy: localProxy },
   preview: { proxy: localProxy },
